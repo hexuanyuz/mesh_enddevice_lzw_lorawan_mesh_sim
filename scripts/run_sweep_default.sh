@@ -1,0 +1,1 @@
+python -m src.sweep --config config/default.yaml --output results/sweep_default --duplicate-factors 1,2,3,4,5 --num-devices 20,50,100 --records-per-upload 3,6,9,12,15,18 --payload-modes forest_n --seeds 1,2,3

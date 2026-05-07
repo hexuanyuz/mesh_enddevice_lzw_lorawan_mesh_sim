@@ -1,0 +1,82 @@
+simulation:
+  seed: 42
+  duration_s: 180.0
+  output_dir: "results/default"
+
+network:
+  area_width_m: 2000.0
+  area_height_m: 2000.0
+  num_relays: 25
+  num_borders: 1
+  num_devices: 50
+  relay_layout: "grid"
+  border_layout: "center"
+  relay_comm_range_m: 650.0
+  duplicate_factor: 4
+
+mesh:
+  max_hop_count: 4
+  channels: 2
+  mesh_overhead_bytes: 14
+  processing_delay_s: 0.02
+  random_backoff_s: 0.2
+
+  # Corrected nominal DR for SF=7, BW=125kHz, CR=4/5:
+  # bitrate = SF * BW / 2^SF * 4/(4+coding_rate) = 5468.75 bps.
+  data_rate_bps: 5468.75
+
+  # Use LoRa time-on-air formula by default.
+  airtime_model: "lora"     # lora or simple
+  fixed_preamble_s: 0.0
+  lora_spreading_factor: 7
+  lora_bandwidth_hz: 125000.0
+  lora_coding_rate: 1       # 1 means 4/5
+  lora_preamble_symbols: 8.0
+  lora_explicit_header: true
+  lora_crc: true
+  lora_low_data_rate_optimization: "auto"
+
+payload:
+  # n-record accumulated application payload, before LoRaWAN encryption.
+  # Length = 4 + 15 + (n - 1) * 12 = 12n + 7 bytes.
+  # n=6 gives the user's original 79-byte plaintext application payload.
+  mode: "forest_n"         # forest_n, random_n, pattern_n
+  sampling_interval_s: 10
+  records_per_upload: 6
+  upload_interval_s: 0     # 0 means derive as records_per_upload * sampling_interval_s.
+
+  # LoRaWAN data-message structure:
+  # PHYPayload = MHDR | FHDR | FPort | encrypted FRMPayload | MIC.
+  # With fopts_bytes=0, overhead = 1 + 7 + 1 + 4 = 13 bytes.
+  fopts_bytes: 0
+  fport_uncompressed: 2
+  fport_compressed: 10
+
+  # Default uses different FPort values to mark compressed vs uncompressed application payloads,
+  # so no extra bytes are inserted into the encrypted FRMPayload.
+  compression_indicator: "fport"   # fport or header
+  app_compression_header_bytes: 0
+
+  # Region/DR-dependent maximum encrypted FRMPayload length. Adjust this if your region differs.
+  # For SF7/BW125kHz/CR4/5 experiments, 222 is a useful default upper bound.
+  max_frmpayload_bytes: 222
+  enforce_max_frmpayload: true
+
+traffic:
+  # 0 means use payload.upload_interval_s, or records_per_upload * sampling_interval_s.
+  uplink_interval_s: 0.0
+  jitter_s: 3.0
+  random_initial_offset: true
+
+algorithm:
+  name: "ed_lzw_gw_dedup"
+  end_device_lzw: true
+  gateway_dedup: true
+  lzw_min_payload_bytes: 32
+  lzw_min_gain_ratio: 0.00
+  dedup_at_relay: true
+  dedup_at_border: true
+
+plots:
+  enabled: true
+  dpi: 160
